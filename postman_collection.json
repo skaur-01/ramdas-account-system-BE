@@ -1,0 +1,170 @@
+{
+  "info": {
+    "name": "Ramdas Accounting API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8000/api/v1" },
+    { "key": "token", "value": "" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"admin@ramdas.local\",\"password\":\"Admin@12345\"}"
+            }
+          }
+        },
+        { "name": "Me", "request": { "method": "GET", "url": "{{base_url}}/auth/me" } }
+      ]
+    },
+    {
+      "name": "Items",
+      "item": [
+        { "name": "List", "request": { "method": "GET", "url": "{{base_url}}/items?page=1&page_size=50" } },
+        {
+          "name": "Create",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/items",
+            "body": { "mode": "raw", "raw": "{\"name\":\"Cement Premium\",\"unit\":\"Bag\",\"active\":true}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customers",
+      "item": [
+        { "name": "List", "request": { "method": "GET", "url": "{{base_url}}/customers" } },
+        {
+          "name": "Create",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/customers",
+            "body": { "mode": "raw", "raw": "{\"name\":\"Acme Builders\",\"phone\":\"9999999999\"}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Suppliers",
+      "item": [
+        { "name": "List", "request": { "method": "GET", "url": "{{base_url}}/suppliers" } },
+        {
+          "name": "Create",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/suppliers",
+            "body": { "mode": "raw", "raw": "{\"name\":\"Yamuna Sand Suppliers\",\"phone\":\"8888888888\"}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sales",
+      "item": [
+        { "name": "List", "request": { "method": "GET", "url": "{{base_url}}/sales?page=1&page_size=20" } },
+        {
+          "name": "Create",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/sales",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"date\":\"2026-05-02\",\"customer_id\":1,\"payment_type\":\"cash\",\"paid_amount\":\"5000\",\"items\":[{\"item_id\":1,\"quantity\":\"5\",\"rate\":\"1000\"}]}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Purchases",
+      "item": [
+        { "name": "List", "request": { "method": "GET", "url": "{{base_url}}/purchases" } },
+        {
+          "name": "Create",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/purchases",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"date\":\"2026-05-02\",\"supplier_id\":1,\"payment_type\":\"cash\",\"paid_amount\":\"7500\",\"items\":[{\"item_id\":1,\"quantity\":\"10\",\"rate\":\"750\"}]}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ledger",
+      "item": [
+        { "name": "List", "request": { "method": "GET", "url": "{{base_url}}/ledger" } },
+        { "name": "Balances", "request": { "method": "GET", "url": "{{base_url}}/ledger/balances" } },
+        {
+          "name": "Create",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/ledger",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"entry_type\":\"credit\",\"party_type\":\"customer\",\"party_name\":\"Acme Builders\",\"amount\":\"2500\",\"transaction_date\":\"2026-05-02\",\"payment_mode\":\"cash\"}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Expenses",
+      "item": [
+        { "name": "List", "request": { "method": "GET", "url": "{{base_url}}/expenses" } },
+        {
+          "name": "Create",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/expenses",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"Diesel\",\"category\":\"fuel\",\"amount\":\"1200\",\"expense_date\":\"2026-05-02\"}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reports",
+      "item": [
+        { "name": "Dashboard", "request": { "method": "GET", "url": "{{base_url}}/reports/dashboard" } },
+        { "name": "Daily", "request": { "method": "GET", "url": "{{base_url}}/reports/daily" } },
+        { "name": "Weekly", "request": { "method": "GET", "url": "{{base_url}}/reports/weekly" } },
+        { "name": "Monthly", "request": { "method": "GET", "url": "{{base_url}}/reports/monthly" } },
+        { "name": "Range", "request": { "method": "GET", "url": "{{base_url}}/reports/range?start=2026-04-26&end=2026-05-02" } },
+        { "name": "P&L", "request": { "method": "GET", "url": "{{base_url}}/reports/profit-loss?start=2026-04-26&end=2026-05-02" } }
+      ]
+    },
+    {
+      "name": "Exports",
+      "item": [
+        { "name": "Report XLSX", "request": { "method": "GET", "url": "{{base_url}}/exports/report.xlsx?start=2026-04-26&end=2026-05-02" } },
+        { "name": "Ledger XLSX", "request": { "method": "GET", "url": "{{base_url}}/exports/ledger.xlsx" } }
+      ]
+    }
+  ]
+}

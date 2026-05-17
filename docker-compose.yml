@@ -1,0 +1,44 @@
+# Standalone backend stack: Postgres + FastAPI.
+# Usage: cd backend && docker compose up -d --build
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ramdas
+      POSTGRES_PASSWORD: ramdas_secret
+      POSTGRES_DB: ramdas_accounting
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ramdas"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg2://ramdas:ramdas_secret@db:5432/ramdas_accounting
+      JWT_SECRET_KEY: change-me-to-a-long-random-string
+      JWT_ALGORITHM: HS256
+      ACCESS_TOKEN_EXPIRE_MINUTES: 720
+      BACKEND_CORS_ORIGINS_RAW: http://localhost:3001,http://127.0.0.1:3001
+      ENVIRONMENT: development
+      LOG_LEVEL: INFO
+      ADMIN_EMAIL: admin@ramdas.com
+      ADMIN_PASSWORD: Admin@12345
+      ADMIN_FULL_NAME: System Admin
+    ports:
+      - "8001:8000"
+    command: >
+      bash -c "python -m app.seed && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+volumes:
+  pgdata:
