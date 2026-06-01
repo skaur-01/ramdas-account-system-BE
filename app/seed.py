@@ -12,6 +12,7 @@ from app.core.logging import setup_logging
 from app.core.security import hash_password
 from app.models import (  # noqa: F401  (registers all mappers)
     ActivityLog,
+    Business,
     Customer,
     Expense,
     Item,
@@ -61,6 +62,22 @@ def seed_roles(db) -> dict[str, Role]:
     return out
 
 
+def seed_business(db) -> Business:
+    """Create the default business unit (tenant). Idempotent by code."""
+    biz = db.scalar(select(Business).where(Business.code == "ramdas"))
+    if biz is None:
+        biz = Business(
+            code="ramdas",
+            name="Ramdas Construction Materials",
+            phone="9876500000",
+            active=True,
+        )
+        db.add(biz)
+        db.flush()
+        log.info("Created default business %s", biz.code)
+    return biz
+
+
 def seed_admin(db, roles: dict[str, Role]) -> User:
     admin = db.scalar(select(User).where(User.email == settings.ADMIN_EMAIL))
     if admin:
@@ -78,31 +95,33 @@ def seed_admin(db, roles: dict[str, Role]) -> User:
     return admin
 
 
-def seed_items(db) -> list[Item]:
+def seed_items(db, business: Business) -> list[Item]:
     items: list[Item] = []
     for name, unit in DEFAULT_ITEMS:
-        obj = db.scalar(select(Item).where(Item.name == name))
+        obj = db.scalar(
+            select(Item).where(Item.business_id == business.id, Item.name == name)
+        )
         if obj is None:
-            obj = Item(name=name, unit=unit, active=True)
+            obj = Item(business_id=business.id, name=name, unit=unit, active=True)
             db.add(obj)
             db.flush()
         items.append(obj)
     return items
 
 
-def seed_sample_data(db, admin: User, items: list[Item]) -> None:
-    if db.scalar(select(Customer).limit(1)):
+def seed_sample_data(db, business: Business, admin: User, items: list[Item]) -> None:
+    if db.scalar(select(Customer).where(Customer.business_id == business.id).limit(1)):
         log.info("Sample data already present, skipping")
         return
 
     customers = [
-        Customer(name="ABC Builders", phone="9876500001"),
-        Customer(name="Sharma Constructions", phone="9876500002"),
-        Customer(name="Walk-in", phone=None),
+        Customer(business_id=business.id, name="ABC Builders", phone="9876500001"),
+        Customer(business_id=business.id, name="Sharma Constructions", phone="9876500002"),
+        Customer(business_id=business.id, name="Walk-in", phone=None),
     ]
     suppliers = [
-        Supplier(name="River Sand Co.", phone="9000000001"),
-        Supplier(name="Cement Depot", phone="9000000002"),
+        Supplier(business_id=business.id, name="River Sand Co.", phone="9000000001"),
+        Supplier(business_id=business.id, name="Cement Depot", phone="9000000002"),
     ]
     for c in customers + suppliers:
         db.add(c)
@@ -125,6 +144,7 @@ def seed_sample_data(db, admin: User, items: list[Item]) -> None:
                 subtotal += total
                 line_items.append(SaleItem(item_id=it.id, quantity=qty, rate=rate, total=total))
             sale = Sale(
+                business_id=business.id,
                 invoice_number=f"S-SEED-{day.isoformat()}-{rng.randint(100, 999)}",
                 customer_id=rng.choice(customers).id,
                 date=day,
@@ -149,6 +169,7 @@ def seed_sample_data(db, admin: User, items: list[Item]) -> None:
                 subtotal += total
                 line_items.append(PurchaseItem(item_id=it.id, quantity=qty, rate=rate, total=total))
             purchase = Purchase(
+                business_id=business.id,
                 invoice_number=f"P-SEED-{day.isoformat()}-{rng.randint(100, 999)}",
                 supplier_id=rng.choice(suppliers).id,
                 date=day,
@@ -163,6 +184,7 @@ def seed_sample_data(db, admin: User, items: list[Item]) -> None:
         # Random expense
         if rng.random() > 0.5:
             db.add(Expense(
+                business_id=business.id,
                 title=rng.choice(["Diesel", "Driver wages", "Office", "Repairs"]),
                 category=rng.choice(["fuel", "salary", "office", "maintenance"]),
                 amount=Decimal(rng.randint(200, 4000)),
@@ -173,6 +195,7 @@ def seed_sample_data(db, admin: User, items: list[Item]) -> None:
         # Sometimes a manual ledger entry
         if rng.random() > 0.7:
             db.add(LedgerEntry(
+                business_id=business.id,
                 entry_type=rng.choice(["credit", "debit"]),
                 party_type=rng.choice(["customer", "supplier", "other"]),
                 party_name=rng.choice(["ABC Builders", "Sharma Constructions",
@@ -191,9 +214,10 @@ def main() -> None:
     Base.metadata.create_all(bind=engine)
     with SessionLocal() as db:
         roles = seed_roles(db)
+        business = seed_business(db)
         admin = seed_admin(db, roles)
-        items = seed_items(db)
-        seed_sample_data(db, admin, items)
+        items = seed_items(db, business)
+        seed_sample_data(db, business, admin, items)
         db.commit()
     log.info("Seed complete")
 
